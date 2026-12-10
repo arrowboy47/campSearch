@@ -1,0 +1,30 @@
+{% from "_icons.html" import icon %}
+
+{# Photo tile used by the home page carousels. #}
+{% macro photo_card(c, sub=none, track=false) -%}
+<a class="near-card" role="listitem" href="/campsite/{{ c.id }}"{% if track %} data-pick="{{ c.id }}"{% endif %}>
+  <span class="near-thumb">
+    {% if c.image_url %}
+      <img src="{{ c.image_url }}" alt="" loading="lazy" />
+    {% else %}
+      <span class="near-thumb-fallback">{{ icon('tent') }}</span>
+    {% endif %}
+  </span>
+  <span class="near-name">{{ c.name }}</span>
+  {% if sub %}<span class="near-dist">{{ sub }}</span>{% endif %}
+</a>
+{%- endmacro %}
+
+{# The compact fact row shared by result, saved and collection cards. #}
+{% macro badges(c) -%}
+<div class="badge-row">
+  {% if c.is_free %}<span class="badge badge-free">{{ icon('tag') }} Free</span>
+  {% elif c.fee %}<span class="badge">{{ icon('tag') }} {{ c.fee|truncate(28) }}</span>{% endif %}
+  {% if c.reservation_type == 'dispersed' %}<span class="badge">{{ icon('tent') }} Dispersed</span>{% endif %}
+  {% if c.has_water %}<span class="badge">{{ icon('drop') }} Water</span>{% endif %}
+  {% if c.toilet_type and c.toilet_type != 'none' %}<span class="badge">{{ icon('toilet') }} {{ c.toilet_type|capitalize }}</span>{% endif %}
+  {% if c.water_feature and c.water_feature != 'water nearby' %}<span class="badge">{{ icon('waves') }} {{ c.water_feature|capitalize }}</span>{% endif %}
+  {% if c.terrain %}<span class="badge">{{ icon('mountain') }} {{ c.terrain|capitalize }}</span>{% endif %}
+  {% if c.elevation_ft %}<span class="badge">{{ icon('ruler') }} {{ '{:,}'.format(c.elevation_ft) }} ft</span>{% endif %}
+</div>
+{%- endmacro %}

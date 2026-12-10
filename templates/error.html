@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · Camp Search{% endblock %}
+{% block main_class %}narrow-main{% endblock %}
+{% block content %}
+	<div class="empty-state">
+		<h1 class="empty-title">{{ heading }}</h1>
+		<p class="empty-body">{{ detail }}</p>
+		<a href="/" class="btn btn-primary">Back to search</a>
+	</div>
+{% endblock %}

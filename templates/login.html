@@ -1,27 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1" />
-	<title>Sign in · Camp Search</title>
-	<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-	<script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
-</head>
-<body class="page">
-	<header class="page-header">
-		<div class="page-header-inner">
-			<a href="/" class="brand">
-				<div class="brand-mark">🏕️</div>
-				<div class="brand-text">
-					<div class="brand-title">Camp Search</div>
-					<div class="brand-subtitle">Find open campsites with the right amenities</div>
-				</div>
-			</a>
-			{% include "_headernav.html" %}
-		</div>
-	</header>
+{% extends "base.html" %}
 
-	<main class="page-main narrow-main">
+{% block title %}Sign in · Camp Search{% endblock %}
+{% block main_class %}narrow-main{% endblock %}
+{% block footer %}Accounts are optional. Search works without one.{% endblock %}
+
+{% block content %}
 		{% include "_flash.html" %}
 		<h1>Sign in</h1>
 		<form method="POST" action="/login{% if request.args.get('next') %}?next={{ request.args.get('next') }}{% endif %}" class="stack-form">
@@ -31,11 +14,4 @@
 			<button type="submit" class="btn btn-primary">Sign in</button>
 		</form>
 		<p><a href="/signup" class="link-quiet">No account? Create one</a></p>
-	</main>
-
-	<footer class="page-footer">
-		<p class="page-footer-text">Accounts are optional — search works without one.</p>
-	</footer>
-	{% include "_bottomnav.html" %}
-</body>
-</html>
+{% endblock %}

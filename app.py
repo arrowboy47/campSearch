@@ -499,6 +499,35 @@ def _forest_filter(value):
     return forest_label(value)
 
 
+@app.template_filter("shortdate")
+def _shortdate_filter(value):
+    """`2026-07-04` -> `Sat, Jul 4`. Anything unparseable passes through."""
+    try:
+        day = datetime.strptime(str(value), "%Y-%m-%d")
+    except ValueError:
+        return value
+    return f"{day:%a, %b} {day.day}"
+
+
+@app.errorhandler(404)
+def _not_found(error):
+    detail = "That page does not exist. It may have moved."
+    heading = "Page not found"
+    if error.description == "Campsite not found":
+        heading = error.description
+        detail = "We have no campsite with that number. Try searching by name."
+    return render_template("error.html", heading=heading, detail=detail), 404
+
+
+@app.errorhandler(500)
+def _server_error(error):
+    return render_template(
+        "error.html",
+        heading="Something went wrong",
+        detail="The page could not be loaded. Try again in a minute.",
+    ), 500
+
+
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
@@ -858,7 +887,8 @@ def results():
     try:
         campsites = search_campsites(query=query or None, limit=200, **filters)
     except Exception as e:
-        return f"Search failed: {e}", 500
+        app.logger.exception("search failed")
+        abort(500)
 
     # Attach normalized weather summaries for the template.
     enriched = []
@@ -919,7 +949,7 @@ def map_campsites():
 def campsite(campsite_id):
     campsite_data = get_campsite_by_id(campsite_id)
     if not campsite_data:
-        return "Campsite not found", 404
+        abort(404, description="Campsite not found")
 
     # Date range may be passed from the search filters or map clicks.
     start_str = request.args.get("start")
@@ -1132,7 +1162,7 @@ def build_trip_markdown(camp, trails, forecast, start_str, end_str):
 def campsite_trip_sheet(campsite_id):
     camp = get_campsite_by_id(campsite_id)
     if not camp:
-        return "Campsite not found", 404
+        abort(404, description="Campsite not found")
 
     start_str = request.args.get("start")
     end_str = request.args.get("end") or start_str

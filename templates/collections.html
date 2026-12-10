@@ -1,33 +1,16 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1" />
-	<title>Collections · Camp Search</title>
-	<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-	<script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
-</head>
-<body class="page">
-	<header class="page-header">
-		<div class="page-header-inner">
-			<a href="/" class="brand">
-				<div class="brand-mark">🏕️</div>
-				<div class="brand-text">
-					<div class="brand-title">Camp Search</div>
-					<div class="brand-subtitle">Find open campsites with the right amenities</div>
-				</div>
-			</a>
-			{% include "_headernav.html" %}
-		</div>
-	</header>
+{% extends "base.html" %}
 
-	<main class="page-main account-layout">
+{% block title %}Collections · Camp Search{% endblock %}
+{% block main_class %}account-layout{% endblock %}
+{% block footer %}Always confirm details with the official listing before traveling.{% endblock %}
+
+{% block content %}
 		{% include "_accountside.html" %}
 
 		<div class="account-body">
 			{% include "_flash.html" %}
 			<h1>Collections</h1>
-			<p class="muted-note">Group campsites into your own lists — a trip shortlist, “backpacking”, “weekend with the dog”, whatever.</p>
+			<p class="muted-note">Group campsites into your own lists: a trip shortlist, “backpacking”, “weekend with the dog”, whatever.</p>
 
 			<form method="POST" action="/account/collections" class="stack-form new-collection-form">
 				{{ csrf_input() }}
@@ -50,11 +33,4 @@
 				<p class="muted-note">No collections yet.</p>
 			{% endif %}
 		</div>
-	</main>
-
-	<footer class="page-footer">
-		<p class="page-footer-text">Always confirm details with the official listing before traveling.</p>
-	</footer>
-	{% include "_bottomnav.html" %}
-</body>
-</html>
+{% endblock %}

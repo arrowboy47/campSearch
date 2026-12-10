@@ -23,6 +23,7 @@ function updateThemeToggleUI(activeMode) {
     const value = btn.dataset.themeChoice;
     if (!value) return;
     btn.classList.toggle("is-active", value === activeMode);
+    btn.setAttribute("aria-pressed", String(value === activeMode));
   });
 }
 
@@ -74,7 +75,7 @@ function initTheme() {
 // A gold star for the signed-in user's saved home, a pin for the browser's
 // current location. Both float above the campsite dots.
 function addContextMarkers(map) {
-  const star = L.divIcon({ className: "map-ctx-icon", html: "⭐", iconSize: [24, 24], iconAnchor: [12, 12] });
+  const star = L.divIcon({ className: "map-ctx-icon", html: "★", iconSize: [24, 24], iconAnchor: [12, 12] });
   const pin = L.divIcon({ className: "map-ctx-icon", html: "📍", iconSize: [24, 24], iconAnchor: [12, 24] });
 
   fetch("/api/me")
@@ -164,7 +165,8 @@ function initMap() {
         const lon = site.longitude;
         if (lat == null || lon == null) return;
 
-        const color = LAND_TYPE_COLORS[site.land_type] || LAND_TYPE_COLORS.other;
+        const color = LAND_TYPE_COLORS[site.land_type] ||
+          (site.land_type ? LAND_TYPE_COLORS.other : LAND_TYPE_COLORS.national_forest);
 
         const marker = L.circleMarker([lat, lon], {
           radius: 5,
@@ -296,12 +298,12 @@ function initNearby() {
 
 // Land-type -> marker colour, shared by the homepage map and its legend.
 const LAND_TYPE_COLORS = {
-  national_park: "#15803d",
-  national_forest: "#166534",
-  state_park: "#0369a1",
-  blm: "#b45309",
-  local: "#7c3aed",
-  other: "#6b7280",
+  national_park: "#3f9a5f",
+  national_forest: "#2f6b4a",
+  state_park: "#2e7aa0",
+  blm: "#c07a2c",
+  local: "#7d5ba6",
+  other: "#77817a",
 };
 const LAND_TYPE_LABELS = {
   national_park: "National Park",
@@ -834,6 +836,7 @@ function initSearchFeedback() {
 
 document.addEventListener("DOMContentLoaded", () => {
   initTheme();
+  initSidebarFilters();
   initMenu();
   initNearHome();
   initReadMore();
@@ -880,4 +883,14 @@ function initReviewModal() {
       hideModal();
     }
   });
+}
+
+// Results sidebar: filters are open on wide screens and folded on phones, so
+// the first result is visible without scrolling past every checkbox.
+function initSidebarFilters() {
+  const el = document.querySelector("[data-sidebar-filters]");
+  if (!el) return;
+  const mq = window.matchMedia("(max-width: 820px)");
+  el.open = !mq.matches;
+  mq.addEventListener("change", () => { el.open = !mq.matches; });
 }

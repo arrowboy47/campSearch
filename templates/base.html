@@ -1,0 +1,57 @@
+{% from "_icons.html" import icon %}<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="description" content="Search California campgrounds across national forests, parks, BLM land and county sites, with maps, weather and nearby hikes." />
+	<title>{% block title %}Camp Search{% endblock %}</title>
+	{# Set the theme before first paint so a dark-mode visitor never sees a light flash. #}
+	<script data-theme-boot>
+		(function () {
+			var mode = null;
+			try { mode = localStorage.getItem("campsearch-theme"); } catch (e) {}
+			if (mode !== "light" && mode !== "dark") {
+				mode = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+			}
+			document.documentElement.dataset.theme = mode;
+		})();
+	</script>
+	<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml" />
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Zilla+Slab:wght@500;600;700&display=swap" />
+	{% block head %}{% endblock %}
+	<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+	<script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+	{% block scripts %}{% endblock %}
+</head>
+<body class="page {% block body_class %}{% endblock %}">
+	<a class="skip-link" href="#main">Skip to content</a>
+	<header class="page-header">
+		<div class="page-header-inner">
+			<a href="/" class="brand">
+				<span class="brand-mark">{{ icon('tent') }}</span>
+				<span class="brand-title">Camp Search</span>
+			</a>
+			<nav class="top-nav" aria-label="Primary">
+				<a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Search</a>
+				<a href="/nearby" {% if request.path == '/nearby' %}aria-current="page"{% endif %}>Nearby</a>
+				<a href="/users" {% if request.path.startswith('/users') %}aria-current="page"{% endif %}>Community</a>
+				<a href="/account" {% if request.path.startswith('/account') %}aria-current="page"{% endif %}>Saved</a>
+			</nav>
+			{% include "_headernav.html" %}
+		</div>
+	</header>
+
+	{% block hero %}{% endblock %}
+
+	<main id="main" class="page-main {% block main_class %}{% endblock %}">
+		{% block content %}{% endblock %}
+	</main>
+
+	<footer class="page-footer">
+		<p class="page-footer-text">{% block footer %}Always confirm details with the official listing before traveling.{% endblock %}</p>
+	</footer>
+	{% include "_bottomnav.html" %}
+</body>
+</html>

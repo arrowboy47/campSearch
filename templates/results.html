@@ -1,31 +1,18 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1" />
-	<title>Search Results · Camp Search</title>
-	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-	<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-	<script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
-</head>
-<body class="page">
-	<header class="page-header">
-		<div class="page-header-inner">
-			<a href="/" class="brand">
-				<div class="brand-mark">🏕️</div>
-				<div class="brand-text">
-					<div class="brand-title">Camp Search</div>
-					<div class="brand-subtitle">Find open campsites with the right amenities</div>
-				</div>
-			</a>
-			{% include "_headernav.html" %}
-		</div>
-	</header>
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_cards.html" import badges %}
 
-	<main class="page-main results-layout">
+{% block title %}Search results · Camp Search{% endblock %}
+{% block main_class %}results-layout{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />{% endblock %}
+{% block scripts %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>{% endblock %}
+{% block footer %}Results are approximate and may change with seasonal closures.{% endblock %}
+
+{% block content %}
 		{% include "_flash.html" %}
 		<aside class="results-filters">
+			<details class="sidebar-disclosure" open data-sidebar-filters>
+			<summary>{{ icon('sliders') }} Filters</summary>
 			<form action="/results" method="GET" class="filter-form">
 				<label for="sidebarQuery" class="field-label">Search</label>
 				<input type="text" id="sidebarQuery" name="query" class="search-input"
@@ -38,31 +25,22 @@
 					<a href="/results" class="btn btn-secondary">Clear</a>
 				</div>
 			</form>
+			</details>
 		</aside>
 
 		<section class="results-main">
 			<div class="results-header-inner">
-				<h1 class="results-title">Search results</h1>
+				<h1 class="results-title">{% if query %}Results for “{{ query }}”{% else %}Campsites{% endif %}</h1>
 				<p class="results-subtitle">
 					{{ result_count }} campsite{{ '' if result_count == 1 else 's' }}
-					{% if query %}for <span class="pill pill-soft">"{{ query }}"</span>{% endif %}
+					{% if result_count == 200 %}(first 200, add filters to narrow){% endif %}
 				</p>
 				{% set unknown_count = campsites | selectattr('unknown_attrs') | list | length %}
 				{% if unknown_count %}
-					<p class="results-unknown-hint">{{ unknown_count }} of these have an attribute we could not confirm, shown on the card.</p>
+					<p class="results-unknown-hint">{{ unknown_count }} of these {{ 'has' if unknown_count == 1 else 'have' }} an attribute we could not confirm, shown on the card.</p>
 				{% endif %}
-				<a href="/" class="link-quiet">← New search</a>
+				<a href="/" class="link-quiet">Start a new search</a>
 			</div>
-
-			{% if campsites %}
-				<div class="search-feedback-prompt">
-					<p class="search-feedback-text">Did you find what you were looking for?</p>
-					<div class="search-feedback-buttons">
-						<button type="button" class="search-feedback-btn" data-feedback-vote="yes" aria-label="Yes, I found what I was looking for">Yes</button>
-						<button type="button" class="search-feedback-btn" data-feedback-vote="no" aria-label="No, I did not find what I was looking for">No</button>
-					</div>
-				</div>
-			{% endif %}
 
 			{% set mapped = campsites | selectattr('latitude') | list %}
 			{% if mapped %}
@@ -103,19 +81,10 @@
 
 							<div class="result-card-body">
 								{% if camp.forest_name %}
-									<p class="meta-row"><span class="meta-label">Forest</span> <span class="meta-value">{{ camp.forest_name | forest }}</span></p>
+									<p class="card-sub">{{ camp.forest_name | forest }}</p>
 								{% endif %}
 
-								<div class="badge-row">
-									{% if camp.is_free %}<span class="badge">🆓 Free</span>
-									{% elif camp.fee %}<span class="badge">💵 {{ camp.fee }}</span>{% endif %}
-									{% if camp.reservation_type == 'dispersed' %}<span class="badge">⛺ Dispersed</span>{% endif %}
-									{% if camp.has_water %}<span class="badge">💧 Water</span>{% endif %}
-									{% if camp.toilet_type and camp.toilet_type != 'none' %}<span class="badge">🚻 {{ camp.toilet_type|capitalize }}</span>{% endif %}
-									{% if camp.water_feature and camp.water_feature != 'water nearby' %}<span class="badge">🌊 {{ camp.water_feature|capitalize }}</span>{% endif %}
-									{% if camp.terrain %}<span class="badge">⛰️ {{ camp.terrain|capitalize }}</span>{% endif %}
-									{% if camp.elevation_ft %}<span class="badge">📐 {{ '{:,}'.format(camp.elevation_ft) }} ft</span>{% endif %}
-								</div>
+								{{ badges(camp) }}
 
 								{% with unknown_attrs = camp.unknown_attrs %}{% include "_unknown_attrs.html" %}{% endwith %}
 
@@ -126,8 +95,8 @@
 								{% endif %}
 
 								{% if camp.weather_summary %}
-									<p class="meta-row">
-										<span class="meta-label">Weather</span>
+									<p class="card-weather">
+										{{ icon('sun') }}
 										<span class="meta-value">
 											{% if camp.weather_summary.sky %}{{ camp.weather_summary.sky }}{% endif %}
 											{% if camp.weather_summary.high is not none and camp.weather_summary.low is not none %}
@@ -146,16 +115,18 @@
 			{% else %}
 				<div class="empty-state">
 					<h2 class="empty-title">No campsites found</h2>
-					<p class="empty-body">Loosen a filter — drop an activity, widen the elevation range, or clear the forest.</p>
+					<p class="empty-body">Loosen a filter: drop an activity, widen the elevation range, or clear the forest.</p>
 					<a href="/results" class="btn btn-secondary">Clear filters</a>
 				</div>
 			{% endif %}
+			{% if campsites %}
+				<div class="search-feedback-prompt">
+					<p class="search-feedback-text">Did you find what you were looking for?</p>
+					<div class="search-feedback-buttons">
+						<button type="button" class="search-feedback-btn" data-feedback-vote="yes" aria-label="Yes, I found what I was looking for">Yes</button>
+						<button type="button" class="search-feedback-btn" data-feedback-vote="no" aria-label="No, I did not find what I was looking for">No</button>
+					</div>
+				</div>
+			{% endif %}
 		</section>
-	</main>
-
-	<footer class="page-footer">
-		<p class="page-footer-text">Results are approximate and may change with seasonal closures.</p>
-	</footer>
-	{% include "_bottomnav.html" %}
-</body>
-</html>
+{% endblock %}

@@ -1,176 +1,95 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Camp Search</title>
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_cards.html" import photo_card %}
 
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-  />
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+{% block title %}Camp Search · Find a campsite in California{% endblock %}
+{% block body_class %}page-home{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />{% endblock %}
+{% block scripts %}
+	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+	<script src="{{ url_for('static', filename='js/search.js') }}" defer></script>
+{% endblock %}
+{% block footer %}Camping data from the US Forest Service, Recreation.gov, California State Parks, The Dyrt and OpenStreetMap.{% endblock %}
 
-  <script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    defer
-  ></script>
-  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/search.js') }}" defer></script>
-</head>
+{% block hero %}
+<section class="hero">
+	{% include "_scene.html" %}
+	<div class="hero-content">
+		<h1 class="hero-title">Find your next campsite in California</h1>
+		<p class="hero-subtitle">National forests, state and national parks, BLM land and county campgrounds, searched together.</p>
+	</div>
+</section>
+{% endblock %}
 
-<body class="page">
-  <header class="page-header">
-    <div class="page-header-inner">
-      <a href="/" class="brand">
-        <div class="brand-mark">🏕️</div>
-        <div class="brand-text">
-          <div class="brand-title">Camp Search</div>
-          <div class="brand-subtitle">Find open campsites with the right amenities</div>
-        </div>
-      </a>
+{% block content %}
+	{% include "_flash.html" %}
 
-      {% include "_headernav.html" %}
-    </div>
-  </header>
+	<form id="searchForm" action="/results" method="GET" class="search-form">
+		<div class="search-card">
+			<label for="searchInput" class="visually-hidden">Campsite or forest name</label>
+			<div class="search-input-row">
+				<input type="text" id="searchInput" name="query" class="search-input"
+				       placeholder="Campsite or forest, like Pinecrest or Stanislaus" />
+				<button type="submit" class="btn btn-primary btn-lg">{{ icon('search') }} Search</button>
+			</div>
+			<details class="filters-disclosure">
+				<summary>{{ icon('sliders') }} Filters and dates</summary>
+				<div id="filters" class="filters">
+					{% include "_filters.html" %}
+				</div>
+			</details>
+		</div>
+	</form>
 
-  <main class="page-main">
-    {% include "_flash.html" %}
-    <section class="hero">
-      <div class="hero-content">
-        <h1 class="hero-title">Find your next campsite</h1>
-        <p class="hero-subtitle">Search by name or forest, filter by amenities, and jump straight into details.</p>
+	{% if near %}
+		<section class="near-section">
+			<h2 class="near-title">Campsites near {{ near_label }}</h2>
+			<div class="near-carousel" role="list">
+				{% for c in near %}
+					{{ photo_card(c, c.distance_miles ~ ' mi away' if c.distance_miles is not none else none) }}
+				{% endfor %}
+			</div>
+		</section>
+	{% elif near_prompt %}
+		<section class="near-section near-prompt" data-near-locate>
+			<h2 class="near-title">Campsites near you</h2>
+			<p class="near-hint">Allow location access to see the closest campsites, or
+				<a href="/account">set a home address</a>.</p>
+		</section>
+	{% endif %}
 
-        <!-- Search + Filters -->
-        <form id="searchForm" action="/results" method="GET" class="search-form">
-          <div class="search-card">
-            <label for="searchInput" class="field-label">Search</label>
-            <div class="search-input-row">
-              <input
-                type="text"
-                id="searchInput"
-                name="query"
-                class="search-input"
-                placeholder="Try &quot;Pinecrest&quot; or &quot;Stanislaus&quot; (optional)"
-              />
-              <button type="submit" class="btn btn-primary">Search</button>
-            </div>
+	{% if free_dispersed %}
+		<section class="near-section">
+			<h2 class="near-title">Free and dispersed camping</h2>
+			<p class="near-hint">No fee or no reservation needed{% if free_dispersed[0].distance_miles is not none %}, nearest first{% endif %}.</p>
+			<div class="near-carousel" role="list">
+				{% for c in free_dispersed %}
+					{{ photo_card(c, c.distance_miles ~ ' mi away' if c.distance_miles is not none else (c.forest_name | forest if c.forest_name else none), true) }}
+				{% endfor %}
+			</div>
+		</section>
+	{% endif %}
 
-            <!-- Filters (revealed when search box is focused) -->
-            <div id="filters" class="filters">
-              <div class="filters-header">
-                <h2 class="filters-title">Filters</h2>
-                <p class="filters-hint">Refine by type, water, terrain, elevation, and activities.</p>
-              </div>
+	{% if suggested %}
+		<section class="near-section">
+			<h2 class="near-title">Suggested for you</h2>
+			<p class="near-hint">Based on the campsites you've saved.</p>
+			<div class="near-carousel" role="list">
+				{% for c in suggested %}
+					{{ photo_card(c, c.forest_name | forest if c.forest_name else none, true) }}
+				{% endfor %}
+			</div>
+		</section>
+	{% endif %}
 
-              {% include "_filters.html" %}
-             </div>
-           </div>
-        </form>
-      </div>
-    </section>
-
-    {% if near %}
-      <section class="near-section">
-        <h2 class="near-title">Campsites near {{ near_label }}</h2>
-        <div class="near-carousel" role="list">
-          {% for c in near %}
-            <a class="near-card" role="listitem" href="/campsite/{{ c.id }}">
-              <div class="near-thumb">
-                {% if c.image_url %}
-                  <img src="{{ c.image_url }}" alt="{{ c.name }}" loading="lazy" />
-                {% else %}
-                  <span class="near-thumb-fallback" aria-hidden="true">🏕️</span>
-                {% endif %}
-              </div>
-              <span class="near-name">{{ c.name }}</span>
-              {% if c.distance_miles is not none %}
-                <span class="near-dist">{{ c.distance_miles }} mi away</span>
-              {% endif %}
-            </a>
-          {% endfor %}
-        </div>
-      </section>
-    {% elif near_prompt %}
-      <section class="near-section" data-near-locate>
-        <h2 class="near-title">Campsites near you</h2>
-        <p class="near-hint">Allow location access to see the closest campsites, or
-          <a href="/account" class="link-quiet">set a home address</a>.</p>
-      </section>
-    {% endif %}
-
-    {% if free_dispersed %}
-      <section class="near-section">
-        <h2 class="near-title">Free &amp; dispersed camping</h2>
-        <p class="near-hint">No fee or no reservation needed{% if free_dispersed[0].distance_miles is not none %}, nearest first{% endif %}.</p>
-        <div class="near-carousel" role="list">
-          {% for c in free_dispersed %}
-            <a class="near-card" role="listitem" href="/campsite/{{ c.id }}" data-pick="{{ c.id }}">
-              <div class="near-thumb">
-                {% if c.image_url %}
-                  <img src="{{ c.image_url }}" alt="{{ c.name }}" loading="lazy" />
-                {% else %}
-                  <span class="near-thumb-fallback" aria-hidden="true">🏕️</span>
-                {% endif %}
-              </div>
-              <span class="near-name">{{ c.name }}</span>
-              {% if c.distance_miles is not none %}
-                <span class="near-dist">{{ c.distance_miles }} mi away</span>
-              {% elif c.forest_name %}
-                <span class="near-dist">{{ c.forest_name | forest }}</span>
-              {% endif %}
-            </a>
-          {% endfor %}
-        </div>
-      </section>
-    {% endif %}
-
-    {% if suggested %}
-      <section class="near-section">
-        <h2 class="near-title">Suggested for you</h2>
-        <p class="near-hint">Based on the campsites you've saved.</p>
-        <div class="near-carousel" role="list">
-          {% for c in suggested %}
-            <a class="near-card" role="listitem" href="/campsite/{{ c.id }}" data-pick="{{ c.id }}">
-              <div class="near-thumb">
-                {% if c.image_url %}
-                  <img src="{{ c.image_url }}" alt="{{ c.name }}" loading="lazy" />
-                {% else %}
-                  <span class="near-thumb-fallback" aria-hidden="true">🏕️</span>
-                {% endif %}
-              </div>
-              <span class="near-name">{{ c.name }}</span>
-              {% if c.forest_name %}
-                <span class="near-dist">{{ c.forest_name | forest }}</span>
-              {% endif %}
-            </a>
-          {% endfor %}
-        </div>
-      </section>
-    {% endif %}
-
-    <section class="map-section">
-      <div class="map-card">
-        <div class="map-header">
-          <div class="map-label">Explore on the map</div>
-          <p class="map-caption">Every California campsite with coordinates. Click a marker to open its page.</p>
-        </div>
-        <div class="map-legend" role="list" aria-label="Marker colour key">
-          <span class="map-legend-item" role="listitem"><span class="map-legend-dot" style="background:#15803d"></span>National Park</span>
-          <span class="map-legend-item" role="listitem"><span class="map-legend-dot" style="background:#166534"></span>National Forest</span>
-          <span class="map-legend-item" role="listitem"><span class="map-legend-dot" style="background:#0369a1"></span>State Park</span>
-          <span class="map-legend-item" role="listitem"><span class="map-legend-dot" style="background:#b45309"></span>BLM</span>
-          <span class="map-legend-item" role="listitem"><span class="map-legend-dot" style="background:#7c3aed"></span>County / Regional</span>
-          <span class="map-legend-item" role="listitem"><span class="map-legend-dot" style="background:#6b7280"></span>Other</span>
-        </div>
-        <div id="map" class="map-shell"></div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="page-footer">
-    <p class="page-footer-text">Built for quickly scanning national forest campsites.</p>
-  </footer>
-	{% include "_bottomnav.html" %}
-</body>
-</html>
+	<section class="map-section">
+		<h2 class="near-title">Explore the map</h2>
+		<p class="near-hint">Every California campsite with coordinates. Click a marker to open it.</p>
+		<ul class="map-legend" aria-label="Marker colour key">
+			{% for color, label in [('#3f9a5f','National Park'), ('#2f6b4a','National Forest'), ('#2e7aa0','State Park'), ('#c07a2c','BLM'), ('#7d5ba6','County and regional'), ('#77817a','Other')] %}
+				<li class="map-legend-item"><span class="map-legend-dot" style="background:{{ color }}"></span>{{ label }}</li>
+			{% endfor %}
+		</ul>
+		<div id="map" class="map-shell"></div>
+	</section>
+{% endblock %}

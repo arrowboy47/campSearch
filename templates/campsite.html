@@ -1,30 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1" />
-	<title>{{ campsite.name }} · Camp Search</title>
-	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-	<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-	<script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
-</head>
-<body class="page">
-	<header class="page-header">
-		<div class="page-header-inner">
-			<a href="/" class="brand">
-				<div class="brand-mark">🏕️</div>
-				<div class="brand-text">
-					<div class="brand-title">Camp Search</div>
-					<div class="brand-subtitle">Find open campsites with the right amenities</div>
-				</div>
-			</a>
-			{% include "_headernav.html" %}
-		</div>
-	</header>
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
 
-	<main class="page-main detail-layout">
-		<section class="detail-main">
+{% block title %}{{ campsite.name }} · Camp Search{% endblock %}
+{% block main_class %}detail-layout{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />{% endblock %}
+{% block scripts %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>{% endblock %}
+{% block footer %}Always confirm details with the official listing before traveling.{% endblock %}
+
+{% block content %}
+		<article class="detail-main">
 			{% include "_flash.html" %}
 			<header class="detail-header">
 				<div class="detail-title-row">
@@ -37,15 +21,15 @@
 				</div>
 
 				{% set res_labels = {
-					'dispersed': '⛺ Dispersed camping',
-					'first-come': '🪧 First-come, first-served',
-					'reservation': '📅 Reservation'
+					'dispersed': 'Dispersed camping',
+					'first-come': 'First-come, first-served',
+					'reservation': 'Reservation'
 				} %}
 				{% set land_labels = {
-					'US Forest Service': '🌲 National Forest',
-					'National Park Service': '🏞️ National Park',
-					'California State Parks': '⛲ State Park',
-					'Bureau of Land Management': '🏜️ BLM land'
+					'US Forest Service': 'National Forest',
+					'National Park Service': 'National Park',
+					'California State Parks': 'State Park',
+					'Bureau of Land Management': 'BLM land'
 				} %}
 				{% if res_labels.get(campsite.reservation_type) or land_labels.get(campsite.agency_name) %}
 					<div class="detail-tags">
@@ -58,59 +42,18 @@
 					</div>
 				{% endif %}
 
-				<div class="detail-meta-top">
-					{% set forest = campsite.managing_unit or campsite.forest_name %}
-					{% if forest %}
-						<p class="meta-row"><span class="meta-label">Forest / unit</span> <span class="meta-value">{{ forest | forest }}</span></p>
-					{% endif %}
-
-					{% if campsite.agency_name %}
-						<p class="meta-row"><span class="meta-label">Managed by</span> <span class="meta-value">{{ campsite.agency_name }}</span></p>
-					{% endif %}
-
-					{% if campsite.latitude and campsite.longitude %}
-						<p class="meta-row">
-							<span class="meta-label">Location</span>
-							<span class="meta-value">{{ campsite.latitude }}, {{ campsite.longitude }}</span>
-						</p>
-					{% endif %}
-
-					{% if campsite.num_sites %}
-						<p class="meta-row"><span class="meta-label">Sites</span> <span class="meta-value">{{ campsite.num_sites }}</span></p>
-					{% endif %}
-
-					{% if campsite.contact_phone %}
-						<p class="meta-row"><span class="meta-label">Phone</span> <span class="meta-value">{{ campsite.contact_phone }}</span></p>
-					{% endif %}
-
-					<p class="meta-row detail-drive" id="driveLine" data-campsite-id="{{ campsite.id }}"
-					   {% if drive %}data-has="1"{% endif %}{% if coord_is_approx %} data-approx="1"{% endif %}>
-						<span class="meta-label">Driving</span>
-						<span class="meta-value" id="driveValue">
-							{% if drive %}
-								{{ drive.miles }} mi{% if drive.minutes %} · ~{{ drive.minutes // 60 }}h {{ '%02d' % (drive.minutes % 60) }}m{% endif %}
-								from {{ drive.label }}{% if drive.estimated %} (estimated){% endif %}
-								{% if coord_is_approx %}<span class="approx-tag" tabindex="0"
-									title="This campground publishes no exact location. Distance is measured from the centre of its county, so it can be off by many miles.">approximate</span>{% endif %}
-							{% else %}
-								<a href="#" id="driveAsk" class="link-quiet">use my location</a>
-							{% endif %}
-						</span>
-					</p>
-				</div>
-
 				<div class="badge-row">
-					{% if campsite.is_free %}<span class="badge">🆓 Free</span>
-					{% elif campsite.fee %}<span class="badge">💵 {{ campsite.fee }}</span>{% endif %}
-					{% if campsite.has_water %}<span class="badge">💧 Drinking water</span>{% endif %}
-					{% if campsite.toilet_type == 'flush' %}<span class="badge">🚻 Flush toilets</span>
-					{% elif campsite.toilet_type == 'vault' %}<span class="badge">🚻 Vault toilets</span>
-					{% elif campsite.toilet_type == 'restrooms' or campsite.has_restrooms %}<span class="badge">🚻 Restrooms</span>
-					{% elif campsite.toilet_type == 'none' %}<span class="badge">🚫 No toilets</span>{% endif %}
-					{% if campsite.water_feature and campsite.water_feature != 'water nearby' %}<span class="badge">🌊 {{ campsite.water_feature|capitalize }}</span>
-					{% elif campsite.water_feature %}<span class="badge">🌊 Water nearby</span>{% endif %}
-					{% if campsite.terrain %}<span class="badge">⛰️ {{ campsite.terrain|capitalize }}</span>{% endif %}
-					{% if campsite.elevation_ft %}<span class="badge">📐 {{ '{:,}'.format(campsite.elevation_ft) }} ft</span>{% endif %}
+					{% if campsite.is_free %}<span class="badge">{{ icon('tag') }} Free</span>
+					{% elif campsite.fee %}<span class="badge">{{ icon('tag') }} {{ campsite.fee }}</span>{% endif %}
+					{% if campsite.has_water %}<span class="badge">{{ icon('drop') }} Drinking water</span>{% endif %}
+					{% if campsite.toilet_type == 'flush' %}<span class="badge">{{ icon('toilet') }} Flush toilets</span>
+					{% elif campsite.toilet_type == 'vault' %}<span class="badge">{{ icon('toilet') }} Vault toilets</span>
+					{% elif campsite.toilet_type == 'restrooms' or campsite.has_restrooms %}<span class="badge">{{ icon('toilet') }} Restrooms</span>
+					{% elif campsite.toilet_type == 'none' %}<span class="badge">{{ icon('toilet') }} No toilets</span>{% endif %}
+					{% if campsite.water_feature and campsite.water_feature != 'water nearby' %}<span class="badge">{{ icon('waves') }} {{ campsite.water_feature|capitalize }}</span>
+					{% elif campsite.water_feature %}<span class="badge">{{ icon('waves') }} Water nearby</span>{% endif %}
+					{% if campsite.terrain %}<span class="badge">{{ icon('mountain') }} {{ campsite.terrain|capitalize }}</span>{% endif %}
+					{% if campsite.elevation_ft %}<span class="badge">{{ icon('ruler') }} {{ '{:,}'.format(campsite.elevation_ft) }} ft</span>{% endif %}
 				</div>
 
 				{% if campsite.activities %}
@@ -176,6 +119,9 @@
 				     alt="{{ campsite.name }}" loading="lazy" />
 			{% endif %}
 
+			<div class="detail-columns">
+			<div class="detail-content">
+
 			{% if campsite.latitude is not none and campsite.longitude is not none %}
 				<section class="detail-section">
 					<h2 class="section-title">Location</h2>
@@ -184,7 +130,7 @@
 					     data-name="{{ campsite.name }}"></div>
 					<p class="near-hint">
 						{{ '%.5f'|format(campsite.latitude) }}, {{ '%.5f'|format(campsite.longitude) }}
-						· <a class="link-quiet" target="_blank" rel="noopener"
+						<a class="link-quiet" target="_blank" rel="noopener"
 						     href="https://www.google.com/maps/search/?api=1&query={{ campsite.latitude }},{{ campsite.longitude }}">open in Google Maps</a>
 					</p>
 				</section>
@@ -192,15 +138,15 @@
 
 			{% if daily_forecast %}
 				<section class="detail-section">
-					<h2 class="section-title">Weather forecast{% if dates_explicit %} ({{ start_date }} → {{ end_date }}){% else %} — next 7 days{% endif %}{% if coord_is_approx %}<span class="approx-tag" tabindex="0"
-						title="This campground publishes no exact location. The forecast is for the centre of its county — treat it as a regional guide, not a site-specific forecast.">approximate</span>{% endif %}</h2>
+					<h2 class="section-title">Weather{% if dates_explicit %}, {{ start_date|shortdate }} to {{ end_date|shortdate }}{% else %}, next 7 days{% endif %}{% if coord_is_approx %}<span class="approx-tag" tabindex="0"
+						title="This campground publishes no exact location. The forecast is for the centre of its county, so treat it as a regional guide, not a site-specific forecast.">approximate</span>{% endif %}</h2>
 					{% if coord_is_approx %}
-						<p class="approx-note">No exact coordinates on file — showing the forecast for the surrounding county.</p>
+						<p class="approx-note">No exact coordinates on file, so this is the forecast for the surrounding county.</p>
 					{% endif %}
 					<div class="forecast-grid">
 						{% for day in daily_forecast %}
 							<article class="forecast-card">
-								<p class="forecast-date">{{ day.date }}</p>
+								<p class="forecast-date">{{ day.date|shortdate }}</p>
 								<p class="forecast-sky">{{ day.sky or "" }}</p>
 								<p class="forecast-temp">
 									{% if day.high is not none and day.low is not none %}
@@ -273,11 +219,11 @@
 						{% endfor %}
 					</div>
 					{% if alltrails_url %}
-						<p class="trail-more"><a href="{{ alltrails_url }}" target="_blank" rel="noopener">More on AllTrails →</a></p>
+						<p class="trail-more"><a href="{{ alltrails_url }}" target="_blank" rel="noopener">More on AllTrails</a></p>
 					{% endif %}
 				{% elif alltrails_url %}
 					<p class="section-body">
-						<a href="{{ alltrails_url }}" target="_blank" rel="noopener">Explore hikes in the area on AllTrails →</a>
+						<a href="{{ alltrails_url }}" target="_blank" rel="noopener">Explore hikes in the area on AllTrails</a>
 					</p>
 				{% endif %}
 			</section>
@@ -285,43 +231,6 @@
 			{% include "_review_form.html" %}
 
 			{% include "_reviews_list.html" %}
-
-			{% set date_qs %}{% if dates_explicit %}?start={{ start_date }}&end={{ end_date }}{% endif %}{% endset %}
-			<div class="detail-actions">
-				{% if campsite.booking_url %}
-					<a href="{{ campsite.booking_url }}" target="_blank" class="btn btn-primary">Reserve a site</a>
-				{% endif %}
-				{% if campsite.site_url %}
-					<a href="{{ campsite.site_url }}" target="_blank" class="btn btn-secondary">Open official site</a>
-				{% endif %}
-				<button type="button" class="btn btn-secondary" data-copy-link>Copy link</button>
-				{% if current_user %}
-					<form method="POST" action="/campsite/{{ campsite.id }}/save" class="inline-form">
-						{{ csrf_input() }}
-						<input type="hidden" name="action" value="{{ 'unsave' if saved else 'save' }}" />
-						<input type="hidden" name="next" value="/campsite/{{ campsite.id }}{{ date_qs }}" />
-						<button type="submit" class="btn {{ 'btn-primary' if saved else 'btn-secondary' }}">
-							{{ '★ Saved' if saved else '☆ Save' }}
-						</button>
-					</form>
-					<form method="POST" action="/campsite/{{ campsite.id }}/collection" class="inline-form collection-add">
-						{{ csrf_input() }}
-						<input type="hidden" name="next" value="/campsite/{{ campsite.id }}{{ date_qs }}" />
-						<select name="collection_id" class="select" data-collection-select>
-							<option value="">Add to collection…</option>
-							{% for c in user_collections %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
-							<option value="__new">＋ New collection</option>
-						</select>
-						<input type="text" name="new_collection" class="num-input" placeholder="New collection name"
-						       data-collection-new hidden />
-						<button type="submit" class="btn btn-secondary">Add</button>
-					</form>
-				{% else %}
-					<button type="button" class="btn btn-secondary" data-auth-gate>☆ Save</button>
-					<button type="button" class="btn btn-secondary" data-auth-gate>Add to collection…</button>
-				{% endif %}
-				<a href="/" class="btn btn-secondary">Back to search</a>
-			</div>
 
 			{% if not current_user %}
 			<div class="auth-gate" id="authGate" hidden>
@@ -338,15 +247,86 @@
 			</div>
 			{% endif %}
 
-			{% if campsite.last_scraped %}
+			</div>
+
+			<aside class="detail-side" aria-label="Plan your visit">
+				<div class="side-card">
+					{% set date_qs %}{% if dates_explicit %}?start={{ start_date }}&end={{ end_date }}{% endif %}{% endset %}
+			<div class="detail-actions">
+				{% if campsite.booking_url %}
+					<a href="{{ campsite.booking_url }}" target="_blank" class="btn btn-primary">Reserve a site</a>
+				{% endif %}
+				{% if campsite.site_url %}
+					<a href="{{ campsite.site_url }}" target="_blank" class="btn btn-secondary">Open official site</a>
+				{% endif %}
+				<button type="button" class="btn btn-secondary" data-copy-link>Copy link</button>
+				{% if current_user %}
+					<form method="POST" action="/campsite/{{ campsite.id }}/save" class="inline-form">
+						{{ csrf_input() }}
+						<input type="hidden" name="action" value="{{ 'unsave' if saved else 'save' }}" />
+						<input type="hidden" name="next" value="/campsite/{{ campsite.id }}{{ date_qs }}" />
+						<button type="submit" class="btn {{ 'btn-primary' if saved else 'btn-secondary' }}">
+							{{ icon('bookmark') }} {{ 'Saved' if saved else 'Save' }}
+						</button>
+					</form>
+					<form method="POST" action="/campsite/{{ campsite.id }}/collection" class="inline-form collection-add">
+						{{ csrf_input() }}
+						<input type="hidden" name="next" value="/campsite/{{ campsite.id }}{{ date_qs }}" />
+						<select name="collection_id" class="select" data-collection-select>
+							<option value="">Add to collection…</option>
+							{% for c in user_collections %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+							<option value="__new">New collection</option>
+						</select>
+						<input type="text" name="new_collection" class="num-input" placeholder="New collection name"
+						       data-collection-new hidden />
+						<button type="submit" class="btn btn-secondary">Add</button>
+					</form>
+				{% else %}
+					<button type="button" class="btn btn-secondary" data-auth-gate>{{ icon('bookmark') }} Save</button>
+					<button type="button" class="btn btn-secondary" data-auth-gate>Add to collection…</button>
+				{% endif %}
+				
+			</div>
+				</div>
+				<div class="side-card">
+					<div class="detail-meta-top">
+					{% set forest = campsite.managing_unit or campsite.forest_name %}
+					{% if forest %}
+						<p class="meta-row"><span class="meta-label">Forest / unit</span> <span class="meta-value">{{ forest | forest }}</span></p>
+					{% endif %}
+
+					{% if campsite.agency_name %}
+						<p class="meta-row"><span class="meta-label">Managed by</span> <span class="meta-value">{{ campsite.agency_name }}</span></p>
+					{% endif %}
+
+					{% if campsite.num_sites %}
+						<p class="meta-row"><span class="meta-label">Sites</span> <span class="meta-value">{{ campsite.num_sites }}</span></p>
+					{% endif %}
+
+					{% if campsite.contact_phone %}
+						<p class="meta-row"><span class="meta-label">Phone</span> <span class="meta-value">{{ campsite.contact_phone }}</span></p>
+					{% endif %}
+
+					<p class="meta-row detail-drive" id="driveLine" data-campsite-id="{{ campsite.id }}"
+					   {% if drive %}data-has="1"{% endif %}{% if coord_is_approx %} data-approx="1"{% endif %}>
+						<span class="meta-label">Driving</span>
+						<span class="meta-value" id="driveValue">
+							{% if drive %}
+								{{ drive.miles }} mi{% if drive.minutes %} · ~{{ drive.minutes // 60 }}h {{ '%02d' % (drive.minutes % 60) }}m{% endif %}
+								from {{ drive.label }}{% if drive.estimated %} (estimated){% endif %}
+								{% if coord_is_approx %}<span class="approx-tag" tabindex="0"
+									title="This campground publishes no exact location. Distance is measured from the centre of its county, so it can be off by many miles.">approximate</span>{% endif %}
+							{% else %}
+								<a href="#" id="driveAsk" class="link-quiet">use my location</a>
+							{% endif %}
+						</span>
+					</p>
+				</div>
+					{% if campsite.last_scraped %}
 				<p class="detail-updated">Data last refreshed {{ campsite.last_scraped.strftime('%Y-%m-%d') }}</p>
 			{% endif %}
-		</section>
-	</main>
-
-	<footer class="page-footer">
-		<p class="page-footer-text">Always confirm details with the official forest service listing before traveling.</p>
-	</footer>
-	{% include "_bottomnav.html" %}
-</body>
-</html>
+				</div>
+			</aside>
+			</div>
+		</article>
+{% endblock %}

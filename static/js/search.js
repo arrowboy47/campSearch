@@ -44,12 +44,4 @@ document.addEventListener("DOMContentLoaded", function () {
   if (form) {
     form.addEventListener("submit", handleSearchSubmit);
   }
-
-  const searchInput = document.getElementById("searchInput");
-  const filters = document.getElementById("filters");
-  if (searchInput && filters) {
-    searchInput.addEventListener("focus", function () {
-      filters.style.display = "block";
-    });
-  }
 });
