@@ -192,3 +192,12 @@ class TestResultsPageIntegration:
         for n, line in enumerate(self._results_html().splitlines(), 1):
             assert not re.match(r"^\d+[acd]$", line.strip()), (
                 "ed artifact at results.html:%d: %r" % (n, line))
+
+
+def test_unset_filters_report_nothing_unknown():
+    from search import unknown_attrs_for
+
+    row = {"is_open": None, "has_water": None, "is_reservable": None, "is_free": None}
+    filters = {"is_open": False, "water": False, "reservable": False,
+               "free_only": False, "fee_max": None, "toilet": None}
+    assert unknown_attrs_for(row, filters) == []

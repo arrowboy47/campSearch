@@ -836,6 +836,7 @@ function initSearchFeedback() {
 
 document.addEventListener("DOMContentLoaded", () => {
   initTheme();
+  initBrokenThumbs();
   initSidebarFilters();
   initMenu();
   initNearHome();
@@ -893,4 +894,14 @@ function initSidebarFilters() {
   const mq = window.matchMedia("(max-width: 820px)");
   el.open = !mq.matches;
   mq.addEventListener("change", () => { el.open = !mq.matches; });
+}
+
+// Scraped image URLs go stale. Drop a dead thumbnail so the tile's plain
+// background shows instead of a broken-image icon.
+function initBrokenThumbs() {
+  document.querySelectorAll(".near-thumb img").forEach((img) => {
+    const drop = () => img.remove();
+    if (img.complete && img.naturalWidth === 0) drop();
+    else img.addEventListener("error", drop);
+  });
 }

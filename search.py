@@ -188,6 +188,8 @@ def unknown_attrs_for(row, filters):
         if filter_key not in filter_to_row_key:
             # Not a boolean-presence filter, skip
             continue
+        if filters[filter_key] in (None, False):
+            continue  # the form sends every key; unset ones were not requested
 
         if filter_key == "fee_max":
             # Special case: check both is_free and fee_min
