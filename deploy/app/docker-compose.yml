@@ -25,6 +25,8 @@ services:
       # in production every restart silently logs everyone out.
       SECRET_KEY: ${CAMPSEARCH_SECRET_KEY:?set in .env}
       TZ: America/Los_Angeles
+      # Public traffic arrives over HTTPS through Nginx Proxy Manager.
+      COOKIE_SECURE: "1"
     ports:
       # localhost only, same rule as the database.
       - "127.0.0.1:8095:8000"
@@ -32,8 +34,11 @@ services:
       # Avatar uploads are the app's only writable state and must outlive the
       # container. Everything else in the image is disposable.
       - campsearch_uploads:/app/static/uploads
+      - campsearch_review_photos:/app/var/review_photos
     networks:
       - campsearch-pg_default
+      # Nginx Proxy Manager reaches the app here as campsearch-app:8000.
+      - proxy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8000/healthz || exit 1"]
       interval: 30s
@@ -43,8 +48,11 @@ services:
 
 volumes:
   campsearch_uploads:
+  campsearch_review_photos:
 
 networks:
   # Created by deploy/campsearch-pg/docker-compose.yml, which must be up first.
   campsearch-pg_default:
+    external: true
+  proxy:
     external: true

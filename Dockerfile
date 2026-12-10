@@ -27,7 +27,7 @@ COPY . .
 
 # Avatar uploads are written at runtime; the volume mounts over this, but the
 # directory has to exist and be writable for the case where it does not.
-RUN mkdir -p static/uploads/avatars \
+RUN mkdir -p static/uploads/avatars var/review_photos \
     && useradd --create-home --uid 1000 campsearch \
     && chown -R campsearch:campsearch /app
 USER campsearch

@@ -49,6 +49,8 @@ import os
 from forests import forest_label
 import psycopg2
 from content_filter import has_blocked_content
+from limits import RateLimiter, ForecastCache
+from werkzeug.middleware.proxy_fix import ProxyFix
 from io import BytesIO
 
 try:
@@ -304,7 +306,20 @@ app.secret_key = _config.secret_key()
 app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_HTTPONLY=True,
+    # Set in production, where nginx terminates TLS in front of the app.
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
+    # Room for four 5 MB review photos plus the form fields.
+    MAX_CONTENT_LENGTH=25 * 1024 * 1024,
 )
+
+# nginx forwards the original scheme in X-Forwarded-Proto. Only that header is
+# trusted: the Host header is passed through unchanged, and client IPs are not
+# preserved by the relay in front, so nothing here keys on them.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=1, x_host=0)
+
+login_limiter = RateLimiter(limit=8, window=15 * 60)    # failures per username
+signup_limiter = RateLimiter(limit=20, window=60 * 60)  # new accounts, site-wide
+forecasts = ForecastCache(ttl=6 * 60 * 60, daily_budget=400)  # per worker
 
 import secrets as _secrets  # noqa: E402
 from markupsafe import Markup  # noqa: E402
@@ -517,6 +532,15 @@ def _not_found(error):
         heading = error.description
         detail = "We have no campsite with that number. Try searching by name."
     return render_template("error.html", heading=heading, detail=detail), 404
+
+
+@app.errorhandler(413)
+def _too_large(error):
+    return render_template(
+        "error.html",
+        heading="Upload too large",
+        detail="Photos must be under 5 MB each, four at most.",
+    ), 413
 
 
 @app.errorhandler(500)
@@ -1000,7 +1024,7 @@ def campsite(campsite_id):
             days = (fc_end - start_date).days + 1
             for i in range(max(days, 1)):
                 current_day = start_date + timedelta(days=i)
-                raw = get_forecast(lat, lon, current_day)
+                raw = forecasts.get(get_forecast, lat, lon, current_day)
                 summary = build_weather_summary(raw)
                 if summary:
                     daily_forecast.append(summary)
@@ -1228,6 +1252,11 @@ def signup():
                 flash(e)
             return render_template("signup.html", form=form)
 
+        if signup_limiter.blocked("all"):
+            flash("Too many new accounts right now. Try again in an hour.")
+            return render_template("signup.html", form=form), 429
+        signup_limiter.hit("all")
+
         user = create_user(
             username,
             generate_password_hash(password),
@@ -1274,8 +1303,13 @@ def login():
     if request.method == "POST":
         username = (request.form.get("username") or "").strip()
         password = request.form.get("password") or ""
+        key = username.lower()
+        if login_limiter.blocked(key):
+            flash("Too many failed attempts. Try again in 15 minutes.")
+            return render_template("login.html", username=username), 429
         row = get_user_for_login(username)
         if not row or not check_password_hash(row["password_hash"], password):
+            login_limiter.hit(key)
             flash("Wrong username or password.")
             return render_template("login.html", username=username)
 
@@ -1284,6 +1318,7 @@ def login():
         if anon_id:
             merge_anon_events(row["id"], anon_id)
 
+        login_limiter.reset(key)
         session.clear()
         session["user_id"] = row["id"]
         nxt = request.args.get("next") or request.form.get("next")
