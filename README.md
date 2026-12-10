@@ -1,5 +1,9 @@
 # CampSearch
 
+**Live: [campsearch.adduo.fyi](https://campsearch.adduo.fyi)**
+
+![CampSearch home page in light mode](docs/screenshots/home-light.png)
+
 California campsite search — a cleaner alternative to hunting across
 fs.usda.gov, recreation.gov, ReserveCalifornia and a dozen blogs to answer
 "where can I camp this weekend?"
@@ -115,6 +119,20 @@ matches past the result cap.
   Search never requires signing in.
 - Distance from a saved home address or the browser's location, whichever is
   more relevant.
+
+## Interface
+
+Server-rendered Jinja with one stylesheet and a little vanilla JavaScript. Light,
+dark and follow-the-system themes, applied before first paint. The map tiles and
+the landscape on the home page switch with the theme.
+
+![CampSearch home page in dark mode](docs/screenshots/home-dark.png)
+
+## Deployment
+
+A gunicorn container behind Nginx Proxy Manager (see `deploy/app`). Weather
+lookups are cached and capped per day, failed logins and new signups are
+throttled, and review photos stay hidden until a moderator approves them.
 
 ## Stack
 
