@@ -33,3 +33,7 @@ var/
 # Editor / OS
 .DS_Store
 *.swp
+
+# Local agent notes
+/AGENTS.md
+/CLAUDE.md
